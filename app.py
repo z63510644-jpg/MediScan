@@ -45,13 +45,31 @@ AR_TRANSLATIONS = {
     "Patient Information":"بيانات المريض", "Symptoms":"الأعراض", "Laboratory Results":"نتائج التحاليل", "Additional notes":"ملاحظات إضافية", "Medical specialty":"التخصص الطبي", "Try a sample case":"جرّب حالة جاهزة", "Load selected sample":"تحميل الحالة المختارة", "Patient name / ID":"اسم المريض / رقم التعريف", "Age":"العمر", "Sex":"النوع", "Symptoms duration":"مدة الأعراض", "Medical history":"التاريخ المرضي", "Review priority":"أولوية المراجعة", "Select symptoms":"اختار الأعراض", "Generate Analysis":"تحليل البيانات", "Results & Reports":"النتائج والتقارير", "New Analysis":"تحليل جديد", "Edit Patient Data":"تعديل بيانات المريض", "Patient Overview":"ملخص المريض", "Evidence Indicators":"المؤشرات الداعمة", "Entered Laboratory Values":"قيم التحاليل المدخلة", "Educational Next Steps":"الخطوات المقترحة",
     "Routine":"عادي", "Needs Review":"يحتاج مراجعة", "Urgent Review":"مراجعة عاجلة", "Male":"ذكر", "Female":"أنثى", "Other / Not specified":"آخر / غير محدد",
 }
+UI_AR = {
+"Navigation":"التنقل", "New Analysis":"تحليل جديد", "Results & Reports":"النتائج والتقارير", "Choose specialty":"اختاري التخصص الطبي",
+"Demo or manual":"طريقة إدخال البيانات", "Demo data":"بيانات تجريبية", "Manual entry":"إدخال يدوي", "Select sample":"اختاري الحالة التجريبية",
+"Patient Information":"بيانات المريض", "Patient name / ID":"اسم المريض / رقم التعريف", "Age":"العمر", "Sex":"النوع", "Symptoms duration":"مدة الأعراض", "Medical history":"التاريخ المرضي", "Review priority":"أولوية المراجعة", "Symptoms":"الأعراض", "Select symptoms":"اختاري الأعراض", "Laboratory Results":"نتائج التحاليل", "Additional notes":"ملاحظات إضافية", "Generate Analysis":"تحليل البيانات", "Patient Overview":"ملخص المريض", "Evidence Indicators":"المؤشرات الداعمة", "Entered Laboratory Values":"قيم التحاليل المدخلة", "Educational Next Steps":"خطوات تالية للتثقيف", "Edit Patient Data":"تعديل البيانات", "New Analysis button":"تحليل جديد", "Go to New Analysis":"الذهاب لتحليل جديد", "Routine":"عادي", "Needs Review":"يحتاج مراجعة", "Urgent Review":"مراجعة عاجلة", "Male":"ذكر", "Female":"أنثى", "Other / Not specified":"آخر / غير محدد", "No analysis":"لا توجد نتيجة بعد. ابدئي بتحليل جديد.", "Enter name":"أدخلي اسم المريض أو رقم التعريف.", "Enter labs":"أدخلي قيمة تحليل واحدة على الأقل.", "No flagged":"لم يتم رصد قيم خارج القواعد التجريبية المبسطة.", "Educational":"راجعي التقرير الأصلي والمدى المرجعي للمختبر، وناقشي الأعراض والنتائج مع مختص.", "Warning":"MediNova نموذج تعليمي للعرض فقط. القواعد والحالات أمثلة مبسطة وليست قواعد سريرية معتمدة. هذا التقرير ليس تشخيصًا ولا يجب استخدامه لتوجيه العلاج.", "Manual hint":"اختاري البيانات التجريبية لتعبئة حالة قابلة للتعديل، أو الإدخال اليدوي لبدء نموذج فارغ.", "Demo loaded":"تم تحميل الحالة التجريبية ويمكنك تعديل البيانات قبل التحليل.", "Demo intro":"بيانات تجريبية جاهزة للتجربة", "Sample":"حالة تجريبية"
+}
 def bilingual(en):
-    ar = AR_TRANSLATIONS.get(en, "")
-    if not ar: return en
-    return f"{en}\n{ar}"
+    if st.session_state.get("language", "English") == "العربية":
+        return AR_TRANSLATIONS.get(en, UI_AR.get(en, en))
+    return en
+
+
+SAMPLE_AR = {
+    "Iron-deficiency pattern (demo)":"نمط نقص الحديد (تجريبي)", "Values in sample ranges (demo)":"قيم ضمن نطاقات العينة (تجريبي)", "Low hemoglobin sample (demo)":"عينة هيموجلوبين منخفض (تجريبي)",
+    "Elevated glucose sample (demo)":"عينة سكر مرتفع (تجريبي)", "Sample values in ranges (demo)":"قيم ضمن النطاق (تجريبي)", "Borderline sample (demo)":"عينة حدودية (تجريبي)",
+    "Elevated creatinine sample (demo)":"عينة كرياتينين مرتفع (تجريبي)", "Reduced eGFR sample (demo)":"عينة انخفاض eGFR (تجريبي)", "High TSH sample (demo)":"عينة TSH مرتفع (تجريبي)", "Low TSH sample (demo)":"عينة TSH منخفض (تجريبي)"
+}
+
+def tr(key):
+    return bilingual(key)
+
 def bilingual_html(en, ar=None):
-    ar = ar or AR_TRANSLATIONS.get(en, "")
-    return f"<div style='line-height:1.25'><b>{en}</b><div style='font-family:Cairo,sans-serif;color:#718079;font-size:12px;margin-top:2px' dir='rtl'>{ar}</div></div>"
+    if st.session_state.get("language", "English") == "العربية":
+        label = ar or AR_TRANSLATIONS.get(en) or UI_AR.get(en) or en
+        return f"<div style='line-height:1.25'><b>{label}</b></div>"
+    return f"<div style='line-height:1.25'><b>{en}</b></div>"
 
 SPECIALTY_LABS = {
     "Blood Disorders": [
@@ -146,51 +164,96 @@ def analyze_data(specialty, lab_values):
     return {"flagged": flagged, "pattern": title, "summary": summary}
 
 def header():
-    st.markdown("""<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#153D36;border-radius:18px;margin-bottom:20px;flex-wrap:wrap"><div style="color:white;font-size:23px;font-weight:800">🩺 MediNova</div><div style="color:#DCEFE7;font-size:13px">Medical Data Insights • Educational Demo</div></div>""", unsafe_allow_html=True)
+    if "language" not in st.session_state: st.session_state.language = "English"
+    b1, b2 = st.columns([5, 1])
+    with b1:
+        st.markdown("<div style='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#153D36;border-radius:18px;margin-bottom:16px;flex-wrap:wrap'><div style='color:white;font-size:23px;font-weight:800'>🩺 MediNova</div><div style='color:#DCEFE7;font-size:13px'>Medical Data Insights • Educational Demo</div></div>", unsafe_allow_html=True)
+    with b2:
+        st.selectbox("Language / اللغة", ["English", "العربية"], key="language", label_visibility="collapsed")
     pages = ["New Analysis", "Results & Reports"]
     current = st.session_state.page
-    selected = st.radio("Navigation", pages, index=pages.index(current), horizontal=True, format_func=lambda x: "New Analysis / تحليل جديد" if x == "New Analysis" else "Results & Reports / النتائج والتقارير", label_visibility="collapsed", key="nav_radio")
+    # Radio index follows page state; this makes submit-driven page changes visible immediately.
+    selected = st.radio(tr("Navigation"), pages, index=pages.index(current), horizontal=True, format_func=bilingual, label_visibility="collapsed")
     if selected != current:
         st.session_state.page = selected
         st.rerun()
 header()
 
+
 def new_analysis_page():
-    st.markdown("# New Analysis\n<small style='color:#718079;font-family:Cairo'>تحليل جديد</small>", unsafe_allow_html=True)
-    st.markdown("Enter patient details, choose a specialty, and add available laboratory values. Sample values load automatically and can be edited.\n\n<small style='color:#718079;font-family:Cairo' dir='rtl'>ادخل بيانات المريض واختار التخصص. القيم التجريبية بتتحمل تلقائيًا ويمكن تعديلها.</small>", unsafe_allow_html=True)
-    st.markdown("### Choose Medical Specialty / اختار التخصص")
-    specialty = st.radio("Medical specialty", list(SPECIALTY_LABS.keys()), format_func=lambda x: {"Blood Disorders":"🩸 Blood / أمراض الدم", "Diabetes":"🩺 Diabetes / السكري", "Kidney Disorders":"🫘 Kidney / الكلى", "Thyroid Disorders":"🦋 Thyroid / الغدة الدرقية"}.get(x, x), horizontal=True, label_visibility="collapsed", key="specialty_selector", on_change=load_specialty_sample)
-    st.caption("Select a specialty to load its demo laboratory values automatically. / اختار تخصص لتحميل قيم تجريبية تلقائيًا.")
+    st.markdown(f"# {bilingual('New Analysis')}", unsafe_allow_html=True)
+    st.caption("أدخلي بيانات المريض واختاري التخصص، ثم راجعي قيم التحاليل قبل التحليل." if st.session_state.language == "العربية" else "Enter patient details, choose a specialty, then review lab values before analysis.")
+    specialties = list(SPECIALTY_LABS.keys())
+    specialty = st.radio(tr("Choose specialty"), specialties, horizontal=True, key="specialty_selector", format_func=lambda x: (AR_TRANSLATIONS.get(x, x) if st.session_state.language == "العربية" else x))
+    st.markdown(f"### {tr('Demo or manual') if 'Demo or manual' in UI_AR else ('طريقة إدخال البيانات' if st.session_state.language == 'العربية' else 'Data entry mode')}")
+    mode_labels = ["Demo data", "Manual entry"]
+    mode = st.radio("Data mode", mode_labels, horizontal=True, key="data_mode", format_func=bilingual, label_visibility="collapsed")
+    selected_sample = None
+    if mode == "Demo data":
+        samples = list(DEMO_CASES[specialty].keys())
+        selected_sample = st.selectbox(tr("Select sample"), samples, key=f"demo_case_select_{specialty}", format_func=lambda x: (x + " / " + SAMPLE_AR.get(x, x)) if st.session_state.language == "English" else SAMPLE_AR.get(x, x))
+        demo_key = f"{specialty}|{selected_sample}"
+        if st.session_state.get("active_demo_key") != demo_key:
+            preset = DEMO_CASES[specialty][selected_sample]
+            st.session_state.active_demo_key = demo_key
+            st.session_state.patient_name_input = f"Demo — {specialty}"
+            st.session_state.patient_age_input = 25
+            st.session_state.patient_sex_input = "Male"
+            st.session_state.symptoms_input = preset.get("symptoms", [])
+            st.session_state.duration_input = preset.get("duration", "")
+            st.session_state.history_input = preset.get("history", "No known history")
+            st.session_state.notes_input = preset.get("notes", "")
+            st.session_state.priority_input = preset.get("priority", "Routine")
+            for test, _unit, _min_v, _max_v in SPECIALTY_LABS[specialty]:
+                st.session_state[f"lab_{test}"] = None
+            for test, value in preset.items():
+                if test not in {"symptoms", "duration", "history", "notes", "priority"}:
+                    st.session_state[f"lab_{test}"] = float(value)
+            st.success(tr("Demo loaded"))
+    else:
+        if st.session_state.get("last_data_mode") != "Manual entry":
+            st.session_state.active_demo_key = None
+            st.session_state.patient_name_input = ""
+            st.session_state.patient_age_input = 25
+            st.session_state.patient_sex_input = "Male"
+            st.session_state.symptoms_input = []
+            st.session_state.duration_input = ""
+            st.session_state.history_input = ""
+            st.session_state.notes_input = ""
+            st.session_state.priority_input = "Routine"
+            for test, _unit, _min_v, _max_v in SPECIALTY_LABS[specialty]:
+                st.session_state[f"lab_{test}"] = None
+    st.session_state.last_data_mode = mode
     with st.form("patient_form"):
         st.markdown(bilingual_html("Patient Information"), unsafe_allow_html=True)
         c1, c2, c3 = st.columns(3)
-        patient_name = c1.text_input("Patient name / ID · اسم المريض / رقم التعريف", placeholder="Enter patient name", key="patient_name_input")
-        age = c2.number_input("Age · العمر", min_value=0, max_value=120, value=25, step=1, key="patient_age_input")
-        sex = c3.selectbox("Sex · النوع", ["Male", "Female", "Other / Not specified"], format_func=bilingual, key="patient_sex_input")
+        patient_name = c1.text_input(bilingual("Patient name / ID"), placeholder="اسم المريض" if st.session_state.language == "العربية" else "Enter patient name", key="patient_name_input")
+        age = c2.number_input(bilingual("Age"), min_value=0, max_value=120, value=25, step=1, key="patient_age_input")
+        sex = c3.selectbox(bilingual("Sex"), ["Male", "Female", "Other / Not specified"], format_func=bilingual, key="patient_sex_input")
         c4, c5 = st.columns(2)
-        duration = c4.text_input("Symptoms duration · مدة الأعراض", placeholder="e.g., 3 weeks / months", key="duration_input")
-        history = c5.text_input("Medical history · التاريخ المرضي", placeholder="e.g., none known", key="history_input")
-        priority = st.selectbox("Review priority · أولوية المراجعة", ["Routine", "Needs Review", "Urgent Review"], format_func=bilingual, key="priority_input")
+        duration = c4.text_input(bilingual("Symptoms duration"), placeholder="مثلاً: ٣ أسابيع" if st.session_state.language == "العربية" else "e.g., 3 weeks / months", key="duration_input")
+        history = c5.text_input(bilingual("Medical history"), placeholder="لا يوجد" if st.session_state.language == "العربية" else "e.g., none known", key="history_input")
+        priority = st.selectbox(bilingual("Review priority"), ["Routine", "Needs Review", "Urgent Review"], format_func=bilingual, key="priority_input")
         st.markdown("---")
         st.markdown(bilingual_html("Symptoms"), unsafe_allow_html=True)
-        symptoms = st.multiselect("Select symptoms · اختار الأعراض", SYMPTOMS, format_func=bilingual, key="symptoms_input")
+        symptoms = st.multiselect(bilingual("Select symptoms"), SYMPTOMS, format_func=bilingual, key="symptoms_input")
         st.markdown("---")
         st.markdown(bilingual_html("Laboratory Results"), unsafe_allow_html=True)
-        st.markdown("<small style='color:#718079'>The form is arranged as a test/value table. Enter only available results; reference intervals are illustrative.<br><span dir='rtl' style='font-family:Cairo'>النموذج مرتب كجدول تحاليل وقيم. أدخل النتائج المتاحة فقط؛ والمدى المرجعي توضيحي.</span></small>", unsafe_allow_html=True)
+        st.markdown("<small style='color:#718079'>النموذج مرتب كجدول تحاليل وقيم. أدخلي النتائج المتاحة فقط؛ والمدى المرجعي توضيحي.</small>" if st.session_state.language == "العربية" else "<small style='color:#718079'>Tests are listed with value fields. Enter available results only; reference ranges are illustrative.</small>", unsafe_allow_html=True)
         lab_values = {}
         labs = SPECIALTY_LABS[specialty]
-        st.markdown("**Test name** · **Result / value**")
+        st.markdown("**اسم التحليل** · **النتيجة**" if st.session_state.language == "العربية" else "**Test name** · **Result / value**")
         for test, unit, min_v, max_v in labs:
             left, right = st.columns([1.5, 1])
             left.markdown(bilingual_html(test, AR_TRANSLATIONS.get(test, "")) + f"<small style='color:#718079'>{unit}</small>", unsafe_allow_html=True)
             lab_values[test] = right.number_input(test, min_value=min_v, max_value=max_v, value=None, step=0.1, format="%.2f", key=f"lab_{test}", label_visibility="collapsed")
-        notes = st.text_area("Additional notes (optional) · ملاحظات إضافية (اختياري)", placeholder="Relevant context...", height=90, key="notes_input")
-        submitted = st.form_submit_button("Generate Analysis / تحليل البيانات", use_container_width=True)
+        notes = st.text_area(bilingual("Additional notes"), placeholder="Relevant context...", height=90, key="notes_input")
+        submitted = st.form_submit_button(bilingual("Generate Analysis"), use_container_width=True)
     if submitted:
         if not patient_name.strip():
-            st.error("Please enter a patient name or ID.")
+            st.error(tr("Enter name"))
         elif not any(v is not None for v in lab_values.values()):
-            st.error("Please enter at least one laboratory value before generating the analysis.")
+            st.error(tr("Enter labs"))
         else:
             data = {"name": patient_name.strip(), "age": age, "sex": sex, "specialty": specialty, "symptoms": symptoms, "labs": lab_values, "notes": notes, "duration": duration, "history": history, "priority": priority, "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")}
             st.session_state.patient_data = data
@@ -199,25 +262,30 @@ def new_analysis_page():
             st.rerun()
 
 def results_page():
-    st.markdown("# Results & Reports\n<small style='color:#718079;font-family:Cairo'>النتائج والتقارير</small>", unsafe_allow_html=True)
+    st.markdown(f"# {bilingual('Results & Reports')}", unsafe_allow_html=True)
     d = st.session_state.patient_data
     a = st.session_state.analysis
     if not d or not a:
-        st.info("No analysis is available yet. Start with New Analysis. / لا توجد نتيجة بعد، ابدأ بتحليل جديد.")
-        if st.button("Go to New Analysis", use_container_width=True):
+        st.info(tr("No analysis"))
+        if st.button(tr("Go to New Analysis"), use_container_width=True):
             st.session_state.page = "New Analysis"
             st.rerun()
         return
-    st.caption("Review this educational overview and the entered values. / راجع الملخص التوضيحي والقيم المدخلة.")
+    st.caption("راجعي الملخص والقيم المدخلة." if st.session_state.language == "العربية" else "Review this educational overview and entered values.")
     st.markdown(bilingual_html("Patient Overview"), unsafe_allow_html=True)
     c1, c2, c3 = st.columns(3)
-    c1.metric("Patient / ID · المريض", d["name"]); c2.metric("Age · العمر", d["age"]); c3.metric("Specialty · التخصص", d["specialty"])
+    c1.metric("المريض" if st.session_state.language == "العربية" else "Patient / ID", d["name"]); c2.metric(bilingual("Age"), d["age"]); c3.metric("التخصص" if st.session_state.language == "العربية" else "Specialty", AR_TRANSLATIONS.get(d["specialty"], d["specialty"]) if st.session_state.language == "العربية" else d["specialty"])
     info1, info2, info3 = st.columns(3)
-    info1.write(f"**Sex / النوع:** {d['sex']}")
-    info2.write(f"**Symptoms duration / مدة الأعراض:** {d.get('duration') or 'Not entered / لم يتم إدخالها'}")
-    info3.write(f"**Priority / الأولوية:** {d.get('priority', 'Routine')}")
-    st.write(f"**Medical history / التاريخ المرضي:** {d.get('history') or 'Not entered / لم يتم إدخاله'}")
-    st.markdown(f"""<div style="background:#153D36;padding:25px;border-radius:20px;margin:16px 0;color:white"><div style="color:#DCEFE7;font-size:14px">MAIN EDUCATIONAL FINDING</div><div style="font-size:25px;font-weight:800;color:white;margin-top:8px">{a['pattern']}</div><div style="font-size:15px;color:#DCEFE7;margin-top:12px">{a['summary']}</div></div>""", unsafe_allow_html=True)
+    info1.write(f"**{'النوع' if st.session_state.language == 'العربية' else 'Sex'}:** {bilingual(d['sex'])}")
+    info2.write(f"**{'مدة الأعراض' if st.session_state.language == 'العربية' else 'Symptoms duration'}:** {d.get('duration') or tr('Not entered')}")
+    info3.write(f"**{'الأولوية' if st.session_state.language == 'العربية' else 'Priority'}:** {bilingual(d.get('priority', 'Routine'))}")
+    st.write(f"**{'التاريخ المرضي' if st.session_state.language == 'العربية' else 'Medical history'}:** {d.get('history') or tr('Not entered')}")
+    pattern_ar = "لا توجد قيم تجاوزت الحدود التجريبية" if not a['flagged'] else "قيم مدخلة تحتاج إلى مراجعة"
+    summary_ar = "القيم المدخلة لم تتجاوز الحدود التجريبية المبسطة، ولا يستبعد ذلك وجود حالة." if not a['flagged'] else "بعض القيم تجاوزت الحدود التجريبية المبسطة. يجب تفسير النتائج بواسطة مختص وبالاعتماد على سياق الحالة."
+    finding_title = pattern_ar if st.session_state.language == "العربية" else a['pattern']
+    finding_summary = summary_ar if st.session_state.language == "العربية" else a['summary']
+    finding_label = "النتيجة التثقيفية الأساسية" if st.session_state.language == "العربية" else "MAIN EDUCATIONAL FINDING"
+    st.markdown(f"""<div style="background:#153D36;padding:25px;border-radius:20px;margin:16px 0;color:white"><div style="color:#DCEFE7;font-size:14px">{finding_label}</div><div style="font-size:25px;font-weight:800;color:white;margin-top:8px">{finding_title}</div><div style="font-size:15px;color:#DCEFE7;margin-top:12px">{finding_summary}</div></div>""", unsafe_allow_html=True)
     st.markdown(bilingual_html("Evidence Indicators"), unsafe_allow_html=True)
     if a["flagged"]:
         cols = st.columns(min(len(a["flagged"]), 3))
@@ -226,29 +294,29 @@ def results_page():
                 status = f"Demo threshold: {'<' if direction == 'below' else '>'} {threshold}"
                 st.markdown(f"""<div style="background:white;border:1px solid #E2E9E4;border-radius:16px;padding:16px;min-height:140px"><div style="color:#718079;font-size:13px">{test}</div><div style="color:#153D36;font-size:25px;font-weight:800;margin:8px 0">{value}</div><div style="color:#C74756;font-size:13px;font-weight:600">{status}</div></div>""", unsafe_allow_html=True)
     else:
-        st.success("No supplied values were flagged by the simplified demo checks.")
+        st.success(tr("No flagged"))
     st.markdown(bilingual_html("Entered Laboratory Values"), unsafe_allow_html=True)
     table_rows = []
     ref_map = UNITS_REFERENCE.get(d["specialty"], {})
     for test, value in d["labs"].items():
         if value is None: continue
         unit, ref = ref_map.get(test, ("", "Not configured"))
-        table_rows.append({"Test": test, "Value": value, "Unit": unit, "Illustrative Reference": ref})
+        table_rows.append({("التحليل" if st.session_state.language == "العربية" else "Test"): (AR_TRANSLATIONS.get(test, test) if st.session_state.language == "العربية" else test), ("القيمة" if st.session_state.language == "العربية" else "Value"): value, ("الوحدة" if st.session_state.language == "العربية" else "Unit"): unit, ("مدى مرجعي توضيحي" if st.session_state.language == "العربية" else "Illustrative Reference"): ref})
     if table_rows: st.dataframe(table_rows, hide_index=True, use_container_width=True)
     st.markdown(bilingual_html("Symptoms"), unsafe_allow_html=True)
-    st.write(", ".join(d["symptoms"]) if d["symptoms"] else "No symptoms entered.")
+    st.write(", ".join(d["symptoms"]) if d["symptoms"] else "لم يتم إدخال أعراض." if st.session_state.language == "العربية" else "No symptoms entered.")
     if d["notes"]:
         st.markdown(bilingual_html("Additional Notes", "ملاحظات إضافية"), unsafe_allow_html=True)
         st.write(d["notes"])
     st.markdown(bilingual_html("Educational Next Steps", "خطوات تالية للتثقيف"), unsafe_allow_html=True)
-    st.write("Review the original laboratory report, confirm the laboratory's own reference ranges, and discuss symptoms and results with a qualified healthcare professional.")
-    st.warning("MediNova is a presentation/learning demo. Thresholds and sample cases are simplified examples, not validated clinical rules. This report is not a diagnosis and should not guide treatment")
+    st.write(tr("Educational"))
+    st.warning(tr("Warning"))
     st.markdown("---")
     col_a, col_b = st.columns(2)
-    if col_a.button("← Edit Patient Data / تعديل البيانات", use_container_width=True):
+    if col_a.button("← " + tr("Edit Patient Data"), use_container_width=True):
         st.session_state.page = "New Analysis"
         st.rerun()
-    if col_b.button("＋ New Analysis / تحليل جديد", use_container_width=True):
+    if col_b.button("＋ " + tr("New Analysis button"), use_container_width=True):
         st.session_state.patient_data = None
         st.session_state.analysis = None
         st.session_state.page = "New Analysis"
