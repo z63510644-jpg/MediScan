@@ -36,8 +36,9 @@ if "analysis" not in st.session_state: st.session_state.analysis = None
 SPECIALTY_LABS = {
     "Blood Disorders": [
         ("Hemoglobin", "g/dL", 0.0, 30.0), ("MCV", "fL", 0.0, 200.0),
-        ("Ferritin", "ng/mL", 0.0, 10000.0), ("WBC", "cells/µL", 0.0, 500000.0),
-        ("Platelets", "cells/µL", 0.0, 2000000.0),
+        ("MCH", "pg", 0.0, 100.0), ("Ferritin", "ng/mL", 0.0, 10000.0),
+        ("Serum Iron", "µg/dL", 0.0, 10000.0), ("TIBC", "µg/dL", 0.0, 10000.0),
+        ("WBC", "cells/µL", 0.0, 500000.0), ("Platelets", "cells/µL", 0.0, 2000000.0),
     ],
     "Diabetes": [
         ("Fasting Glucose", "mg/dL", 0.0, 2000.0), ("HbA1c", "%", 0.0, 30.0),
@@ -55,9 +56,9 @@ SPECIALTY_LABS = {
 
 DEMO_CASES = {
     "Blood Disorders": {
-        "Iron-deficiency pattern (demo)": {"Hemoglobin": 10.0, "MCV": 72.0, "Ferritin": 6.0, "WBC": 7500.0, "Platelets": 300000.0, "symptoms": ["Fatigue", "Dizziness"]},
-        "Values in sample ranges (demo)": {"Hemoglobin": 14.0, "MCV": 90.0, "Ferritin": 65.0, "WBC": 6500.0, "Platelets": 260000.0, "symptoms": []},
-        "Low hemoglobin sample (demo)": {"Hemoglobin": 10.8, "MCV": 88.0, "Ferritin": 40.0, "WBC": 7000.0, "Platelets": 280000.0, "symptoms": ["Fatigue"]},
+        "Iron-deficiency pattern (demo)": {"Hemoglobin": 10.4, "MCV": 72.0, "MCH": 24.0, "Ferritin": 6.0, "Serum Iron": 35.0, "TIBC": 420.0, "WBC": 7500.0, "Platelets": 300000.0, "symptoms": ["Fatigue", "Dizziness"], "duration": "3 months", "history": "No known history", "notes": "Fatigue increases with activity."},
+        "Values in sample ranges (demo)": {"Hemoglobin": 14.0, "MCV": 90.0, "MCH": 30.0, "Ferritin": 65.0, "Serum Iron": 90.0, "TIBC": 300.0, "WBC": 6500.0, "Platelets": 260000.0, "symptoms": [], "duration": "None", "history": "No known history", "notes": ""},
+        "Low hemoglobin sample (demo)": {"Hemoglobin": 10.8, "MCV": 88.0, "MCH": 29.0, "Ferritin": 40.0, "Serum Iron": 80.0, "TIBC": 310.0, "WBC": 7000.0, "Platelets": 280000.0, "symptoms": ["Fatigue"], "duration": "1 month", "history": "No known history", "notes": ""},
     },
     "Diabetes": {
         "Elevated glucose sample (demo)": {"Fasting Glucose": 145.0, "HbA1c": 7.2, "Random Glucose": 180.0, "symptoms": ["Increased thirst", "Frequent urination"]},
@@ -76,7 +77,7 @@ DEMO_CASES = {
     },
 }
 
-SYMPTOMS = ["Fatigue", "Dizziness", "Headache", "Shortness of breath", "Weakness", "Increased thirst", "Frequent urination", "Nausea", "Abdominal pain", "Swelling", "Weight changes", "Hair loss", "Palpitations"]
+SYMPTOMS = ["Fatigue", "Dizziness", "Headache", "Shortness of breath", "Weakness", "Increased thirst", "Frequent urination", "Nausea", "Abdominal pain", "Swelling", "Weight changes", "Hair loss", "Palpitations", "Blurred vision", "Chest discomfort", "Cold intolerance", "Heat intolerance", "Muscle cramps", "Loss of appetite"]
 
 # Demo pattern checks are deliberately limited and educational; they are not diagnostic criteria.
 DEMO_THRESHOLDS = {
@@ -87,7 +88,7 @@ DEMO_THRESHOLDS = {
 }
 
 UNITS_REFERENCE = {
-    "Blood Disorders": {"Hemoglobin": ("g/dL", "12–16"), "MCV": ("fL", "80–100"), "Ferritin": ("ng/mL", "15–150"), "WBC": ("cells/µL", "4,000–11,000"), "Platelets": ("cells/µL", "150,000–450,000")},
+    "Blood Disorders": {"Hemoglobin": ("g/dL", "12–16"), "MCV": ("fL", "80–100"), "MCH": ("pg", "27–33"), "Ferritin": ("ng/mL", "15–150"), "Serum Iron": ("µg/dL", "varies by lab"), "TIBC": ("µg/dL", "varies by lab"), "WBC": ("cells/µL", "4,000–11,000"), "Platelets": ("cells/µL", "150,000–450,000")},
     "Diabetes": {"Fasting Glucose": ("mg/dL", "70–99"), "HbA1c": ("%", "below 5.7"), "Random Glucose": ("mg/dL", "varies by context")},
     "Kidney Disorders": {"Creatinine": ("mg/dL", "varies by age/sex/lab"), "BUN": ("mg/dL", "7–20"), "eGFR": ("mL/min/1.73m²", "90 or above")},
     "Thyroid Disorders": {"TSH": ("mIU/L", "0.4–4.0"), "Free T4": ("ng/dL", "0.8–1.8"), "Free T3": ("pg/mL", "varies by lab")},
@@ -139,8 +140,16 @@ def new_analysis_page():
         st.session_state["patient_age_input"] = 25
         st.session_state["patient_sex_input"] = "Male"
         st.session_state["symptoms_input"] = preset.get("symptoms", [])
+        st.session_state["duration_input"] = preset.get("duration", "")
+        st.session_state["history_input"] = preset.get("history", "")
+        st.session_state["notes_input"] = preset.get("notes", "")
+        st.session_state["priority_input"] = preset.get("priority", "Routine")
+        # Clear all currently displayed lab keys first so values from another
+        # specialty/demo cannot accidentally remain in the form.
+        for test, _unit, _min_v, _max_v in SPECIALTY_LABS[specialty]:
+            st.session_state[f"lab_{test}"] = None
         for lab, value in preset.items():
-            if lab != "symptoms": st.session_state[f"lab_{lab}"] = float(value)
+            if lab not in {"symptoms", "duration", "history", "notes", "priority"}: st.session_state[f"lab_{lab}"] = float(value)
         st.success("Sample loaded into the form. You can edit any value before analysis.")
         st.rerun()
 
@@ -151,18 +160,23 @@ def new_analysis_page():
         patient_name = c1.text_input("Patient name / ID", placeholder="Enter patient name", key="patient_name_input")
         age = c2.number_input("Age", min_value=0, max_value=120, value=25, step=1, key="patient_age_input")
         sex = c3.selectbox("Sex", ["Male", "Female", "Other / Not specified"], key="patient_sex_input")
+        c4, c5 = st.columns(2)
+        duration = c4.text_input("Symptoms duration", placeholder="e.g., 3 weeks / months", key="duration_input")
+        history = c5.text_input("Medical history", placeholder="e.g., none known", key="history_input")
+        priority = st.selectbox("Review priority", ["Routine", "Needs Review", "Urgent Review"], key="priority_input")
         st.markdown("---")
         st.subheader("Symptoms")
         symptoms = st.multiselect("Select symptoms", SYMPTOMS, key="symptoms_input")
         st.markdown("---")
-        st.subheader("Laboratory Values")
-        st.caption("Only fill values you have. The reference ranges displayed in the report are illustrative examples.")
+        st.subheader("Laboratory Results")
+        st.caption("The form is arranged as a test/value table. Enter only available results; reference intervals are illustrative.")
         lab_values = {}
         labs = SPECIALTY_LABS[specialty]
-        cols = st.columns(2)
-        for i, (test, unit, min_v, max_v) in enumerate(labs):
-            with cols[i % 2]:
-                lab_values[test] = st.number_input(f"{test} ({unit})", min_value=min_v, max_value=max_v, value=None, step=0.1, format="%.2f", key=f"lab_{test}")
+        st.markdown("**Test name** · **Result / value**")
+        for test, unit, min_v, max_v in labs:
+            left, right = st.columns([1.5, 1])
+            left.markdown(f"**{test}**  \n<small style='color:#718079'>{unit}</small>", unsafe_allow_html=True)
+            lab_values[test] = right.number_input(test, min_value=min_v, max_value=max_v, value=None, step=0.1, format="%.2f", key=f"lab_{test}", label_visibility="collapsed")
         notes = st.text_area("Additional notes (optional)", placeholder="Relevant context...", height=90, key="notes_input")
         submitted = st.form_submit_button("Generate Analysis", use_container_width=True)
     if submitted:
@@ -171,7 +185,7 @@ def new_analysis_page():
         elif not any(v is not None for v in lab_values.values()):
             st.error("Please enter at least one laboratory value before generating the analysis.")
         else:
-            data = {"name": patient_name.strip(), "age": age, "sex": sex, "specialty": specialty, "symptoms": symptoms, "labs": lab_values, "notes": notes, "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")}
+            data = {"name": patient_name.strip(), "age": age, "sex": sex, "specialty": specialty, "symptoms": symptoms, "labs": lab_values, "notes": notes, "duration": duration, "history": history, "priority": priority, "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")}
             st.session_state.patient_data = data
             st.session_state.analysis = analyze_data(specialty, lab_values)
             st.session_state.page = "Results & Reports"
@@ -192,6 +206,11 @@ def results_page():
     st.subheader("Patient Overview")
     c1, c2, c3 = st.columns(3)
     c1.metric("Patient / ID", d["name"]); c2.metric("Age", d["age"]); c3.metric("Specialty", d["specialty"])
+    info1, info2, info3 = st.columns(3)
+    info1.write(f"**Sex:** {d['sex']}")
+    info2.write(f"**Symptoms duration:** {d.get('duration') or 'Not entered'}")
+    info3.write(f"**Priority:** {d.get('priority', 'Routine')}")
+    st.write(f"**Medical history:** {d.get('history') or 'Not entered'}")
     st.markdown(f"""<div style="background:#153D36;padding:25px;border-radius:20px;margin:16px 0;color:white"><div style="color:#DCEFE7;font-size:14px">MAIN EDUCATIONAL FINDING</div><div style="font-size:25px;font-weight:800;color:white;margin-top:8px">{a['pattern']}</div><div style="font-size:15px;color:#DCEFE7;margin-top:12px">{a['summary']}</div></div>""", unsafe_allow_html=True)
     st.subheader("Evidence Indicators")
     if a["flagged"]:
@@ -233,6 +252,10 @@ def results_page():
                 st.session_state[key] = None
         st.session_state["patient_name_input"] = ""
         st.session_state["symptoms_input"] = []
+        st.session_state["duration_input"] = ""
+        st.session_state["history_input"] = ""
+        st.session_state["notes_input"] = ""
+        st.session_state["priority_input"] = "Routine"
         st.session_state["demo_choice"] = "Manual entry"
         st.rerun()
 
