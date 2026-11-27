@@ -5,9 +5,8 @@ st.set_page_config(page_title="MediNova | Medical Data Insights", page_icon="ðŸ©
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
 :root{--green:#153D36;--green2:#236B58;--mint:#DCEFE7;--bg:#F5F7F5;--text:#253630;--muted:#718079;--border:#E2E9E4;--red:#C74756;--yellow:#FFF5D9}
-html,body,[class*="css"]{font-family:'Inter','Cairo',sans-serif}
+html,body,[class*="css"]{font-family:"Segoe UI","Noto Sans Arabic",Arial,sans-serif}
 .stApp{background:var(--bg);color:var(--text)}
 header[data-testid="stHeader"]{background:transparent}
 [data-testid="stSidebar"]{display:none}
