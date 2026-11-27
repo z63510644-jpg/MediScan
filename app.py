@@ -3,7 +3,6 @@ from datetime import datetime
 
 st.set_page_config(page_title="MediNova | Medical Data Insights", page_icon="🩺", layout="wide", initial_sidebar_state="collapsed")
 
-# Preserve the original MediNova palette and UI styling.
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -23,6 +22,10 @@ div[data-testid="stMetric"] [data-testid="stMetricValue"]{color:var(--green)!imp
 .stButton button,.stFormSubmitButton button{background:var(--green)!important;color:white!important;border:none!important;border-radius:12px!important;padding:.65rem 1.2rem!important;font-weight:650!important;min-height:45px}
 .stButton button:hover,.stFormSubmitButton button:hover{background:var(--green2)!important}
 div[role="radiogroup"]{background:white;border:1px solid var(--border);border-radius:15px;padding:.5rem}
+/* Horizontal specialty chips */
+div[data-testid="stRadio"] div[role="radiogroup"]{display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;background:transparent;border:0;padding:0}
+div[data-testid="stRadio"] div[role="radiogroup"] label{background:white;border:1px solid var(--border);border-radius:14px;padding:10px 16px;transition:all .2s ease}
+div[data-testid="stRadio"] div[role="radiogroup"] label:hover{border-color:var(--green2);background:var(--mint)}
 hr{border-color:var(--border)!important}
 [data-testid="stAlert"]{border-radius:14px}
 @media(max-width:700px){.block-container{padding-left:.8rem;padding-right:.8rem}h1{font-size:1.7rem!important}h2{font-size:1.35rem!important}}
@@ -32,7 +35,6 @@ hr{border-color:var(--border)!important}
 if "page" not in st.session_state: st.session_state.page = "New Analysis"
 if "patient_data" not in st.session_state: st.session_state.patient_data = None
 if "analysis" not in st.session_state: st.session_state.analysis = None
-
 
 # Arabic subtitles are intentionally small and placed directly beneath English labels.
 AR_TRANSLATIONS = {
@@ -58,18 +60,9 @@ SPECIALTY_LABS = {
         ("Serum Iron", "µg/dL", 0.0, 10000.0), ("TIBC", "µg/dL", 0.0, 10000.0),
         ("WBC", "cells/µL", 0.0, 500000.0), ("Platelets", "cells/µL", 0.0, 2000000.0),
     ],
-    "Diabetes": [
-        ("Fasting Glucose", "mg/dL", 0.0, 2000.0), ("HbA1c", "%", 0.0, 30.0),
-        ("Random Glucose", "mg/dL", 0.0, 2000.0),
-    ],
-    "Kidney Disorders": [
-        ("Creatinine", "mg/dL", 0.0, 100.0), ("BUN", "mg/dL", 0.0, 1000.0),
-        ("eGFR", "mL/min/1.73m²", 0.0, 300.0),
-    ],
-    "Thyroid Disorders": [
-        ("TSH", "mIU/L", 0.0, 1000.0), ("Free T4", "ng/dL", 0.0, 100.0),
-        ("Free T3", "pg/mL", 0.0, 100.0),
-    ],
+    "Diabetes": [("Fasting Glucose", "mg/dL", 0.0, 2000.0), ("HbA1c", "%", 0.0, 30.0), ("Random Glucose", "mg/dL", 0.0, 2000.0)],
+    "Kidney Disorders": [("Creatinine", "mg/dL", 0.0, 100.0), ("BUN", "mg/dL", 0.0, 1000.0), ("eGFR", "mL/min/1.73m²", 0.0, 300.0)],
+    "Thyroid Disorders": [("TSH", "mIU/L", 0.0, 1000.0), ("Free T4", "ng/dL", 0.0, 100.0), ("Free T3", "pg/mL", 0.0, 100.0)],
 }
 
 DEMO_CASES = {
@@ -97,6 +90,31 @@ DEMO_CASES = {
 
 SYMPTOMS = ["Fatigue", "Dizziness", "Headache", "Shortness of breath", "Weakness", "Increased thirst", "Frequent urination", "Nausea", "Abdominal pain", "Swelling", "Weight changes", "Hair loss", "Palpitations", "Blurred vision", "Chest discomfort", "Cold intolerance", "Heat intolerance", "Muscle cramps", "Loss of appetite"]
 
+# Automatically load the first demo case for the chosen specialty.
+def load_specialty_sample():
+    specialty = st.session_state.get("specialty_selector", "Blood Disorders")
+    sample = next(iter(DEMO_CASES[specialty].values()))
+    st.session_state["patient_name_input"] = f"Demo — {specialty}"
+    st.session_state["patient_age_input"] = 25
+    st.session_state["patient_sex_input"] = "Male"
+    st.session_state["symptoms_input"] = sample.get("symptoms", [])
+    st.session_state["duration_input"] = sample.get("duration", "")
+    st.session_state["history_input"] = sample.get("history", "No known history")
+    st.session_state["notes_input"] = sample.get("notes", "")
+    st.session_state["priority_input"] = sample.get("priority", "Routine")
+    # Clear fields from any previously selected specialty before filling this sample.
+    for test, _unit, _min_v, _max_v in SPECIALTY_LABS[specialty]:
+        st.session_state[f"lab_{test}"] = None
+    for test, value in sample.items():
+        if test in {"symptoms", "duration", "history", "notes", "priority"}: continue
+        st.session_state[f"lab_{test}"] = float(value)
+
+# Initialize demo fields on first app visit.
+if "sample_initialized" not in st.session_state:
+    st.session_state.specialty_selector = "Blood Disorders"
+    load_specialty_sample()
+    st.session_state.sample_initialized = True
+
 # Demo pattern checks are deliberately limited and educational; they are not diagnostic criteria.
 DEMO_THRESHOLDS = {
     "Blood Disorders": {"Hemoglobin": (12.0, "below"), "MCV": (80.0, "below"), "Ferritin": (15.0, "below")},
@@ -104,7 +122,6 @@ DEMO_THRESHOLDS = {
     "Kidney Disorders": {"Creatinine": (1.2, "above"), "eGFR": (90.0, "below")},
     "Thyroid Disorders": {"TSH": (4.0, "above")},
 }
-
 UNITS_REFERENCE = {
     "Blood Disorders": {"Hemoglobin": ("g/dL", "12–16"), "MCV": ("fL", "80–100"), "MCH": ("pg", "27–33"), "Ferritin": ("ng/mL", "15–150"), "Serum Iron": ("µg/dL", "varies by lab"), "TIBC": ("µg/dL", "varies by lab"), "WBC": ("cells/µL", "4,000–11,000"), "Platelets": ("cells/µL", "150,000–450,000")},
     "Diabetes": {"Fasting Glucose": ("mg/dL", "70–99"), "HbA1c": ("%", "below 5.7"), "Random Glucose": ("mg/dL", "varies by context")},
@@ -119,8 +136,7 @@ def analyze_data(specialty, lab_values):
         if value is None or test not in rules: continue
         threshold, direction = rules[test]
         out = value < threshold if direction == "below" else value > threshold
-        if out:
-            flagged.append((test, value, threshold, direction))
+        if out: flagged.append((test, value, threshold, direction))
     if not flagged:
         title = "No demo thresholds flagged"
         summary = "The supplied values did not cross the simplified example thresholds. This does not rule out a condition."
@@ -129,50 +145,22 @@ def analyze_data(specialty, lab_values):
         summary = "One or more entered values crossed simplified demo thresholds. A clinician should interpret results using the lab's reference ranges and the patient's context."
     return {"flagged": flagged, "pattern": title, "summary": summary}
 
-
 def header():
     st.markdown("""<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#153D36;border-radius:18px;margin-bottom:20px;flex-wrap:wrap"><div style="color:white;font-size:23px;font-weight:800">🩺 MediNova</div><div style="color:#DCEFE7;font-size:13px">Medical Data Insights • Educational Demo</div></div>""", unsafe_allow_html=True)
-    # Two destinations only: form and report. Dashboard removed.
     pages = ["New Analysis", "Results & Reports"]
     current = st.session_state.page
     selected = st.radio("Navigation", pages, index=pages.index(current), horizontal=True, format_func=lambda x: "New Analysis / تحليل جديد" if x == "New Analysis" else "Results & Reports / النتائج والتقارير", label_visibility="collapsed", key="nav_radio")
     if selected != current:
         st.session_state.page = selected
         st.rerun()
-
 header()
-
 
 def new_analysis_page():
     st.markdown("# New Analysis\n<small style='color:#718079;font-family:Cairo'>تحليل جديد</small>", unsafe_allow_html=True)
-    st.markdown("Enter patient details, choose a specialty, and add available laboratory values. Or load a sample case to try the workflow.\n\n<small style='color:#718079;font-family:Cairo' dir='rtl'>ادخل بيانات المريض واختار التخصص وأضف التحاليل المتاحة، أو حمّل حالة تجريبية.</small>", unsafe_allow_html=True)
-    # Specialty and sample selector outside the form, to support loading presets.
-    specialty = st.selectbox("Medical specialty / التخصص الطبي", list(SPECIALTY_LABS.keys()), format_func=bilingual, key="specialty_selector")
-    sample_options = ["Manual entry"] + list(DEMO_CASES[specialty].keys())
-    sample_choice = st.selectbox("Try a sample case / جرّب حالة جاهزة", sample_options, format_func=lambda x: x + (" / إدخال يدوي" if x == "Manual entry" else " / حالة تجريبية"), key="demo_choice")
-    if st.button("Load selected sample / تحميل الحالة", use_container_width=True, disabled=(sample_choice == "Manual entry")):
-        preset = DEMO_CASES[specialty][sample_choice]
-        st.session_state["loaded_sample"] = {"specialty": specialty, **preset}
-        st.session_state["specialty_selector"] = specialty
-        st.session_state["demo_choice"] = sample_choice
-        st.session_state["patient_name_input"] = f"Demo — {specialty}"
-        st.session_state["patient_age_input"] = 25
-        st.session_state["patient_sex_input"] = "Male"
-        st.session_state["symptoms_input"] = preset.get("symptoms", [])
-        st.session_state["duration_input"] = preset.get("duration", "")
-        st.session_state["history_input"] = preset.get("history", "")
-        st.session_state["notes_input"] = preset.get("notes", "")
-        st.session_state["priority_input"] = preset.get("priority", "Routine")
-        # Clear all currently displayed lab keys first so values from another
-        # specialty/demo cannot accidentally remain in the form.
-        for test, _unit, _min_v, _max_v in SPECIALTY_LABS[specialty]:
-            st.session_state[f"lab_{test}"] = None
-        for lab, value in preset.items():
-            if lab not in {"symptoms", "duration", "history", "notes", "priority"}: st.session_state[f"lab_{lab}"] = float(value)
-        st.success("Sample loaded into the form. You can edit any value before analysis. / تم تحميل الحالة، ويمكنك تعديل البيانات قبل التحليل.")
-        st.rerun()
-
-    loaded = st.session_state.get("loaded_sample", {})
+    st.markdown("Enter patient details, choose a specialty, and add available laboratory values. Sample values load automatically and can be edited.\n\n<small style='color:#718079;font-family:Cairo' dir='rtl'>ادخل بيانات المريض واختار التخصص. القيم التجريبية بتتحمل تلقائيًا ويمكن تعديلها.</small>", unsafe_allow_html=True)
+    st.markdown("### Choose Medical Specialty / اختار التخصص")
+    specialty = st.radio("Medical specialty", list(SPECIALTY_LABS.keys()), format_func=lambda x: {"Blood Disorders":"🩸 Blood / أمراض الدم", "Diabetes":"🩺 Diabetes / السكري", "Kidney Disorders":"🫘 Kidney / الكلى", "Thyroid Disorders":"🦋 Thyroid / الغدة الدرقية"}.get(x, x), horizontal=True, label_visibility="collapsed", key="specialty_selector", on_change=load_specialty_sample)
+    st.caption("Select a specialty to load its demo laboratory values automatically. / اختار تخصص لتحميل قيم تجريبية تلقائيًا.")
     with st.form("patient_form"):
         st.markdown(bilingual_html("Patient Information"), unsafe_allow_html=True)
         c1, c2, c3 = st.columns(3)
@@ -209,7 +197,6 @@ def new_analysis_page():
             st.session_state.analysis = analyze_data(specialty, lab_values)
             st.session_state.page = "Results & Reports"
             st.rerun()
-
 
 def results_page():
     st.markdown("# Results & Reports\n<small style='color:#718079;font-family:Cairo'>النتائج والتقارير</small>", unsafe_allow_html=True)
@@ -255,7 +242,7 @@ def results_page():
         st.write(d["notes"])
     st.markdown(bilingual_html("Educational Next Steps", "خطوات تالية للتثقيف"), unsafe_allow_html=True)
     st.write("Review the original laboratory report, confirm the laboratory's own reference ranges, and discuss symptoms and results with a qualified healthcare professional.")
-    st.warning("MediNova is a presentation/learning demo. Thresholds and sample cases are simplified examples, not validated clinical rules. This report is not a diagnosis and should not guide treatment.")
+    st.warning("MediNova is a presentation/learning demo. Thresholds and sample cases are simplified examples, not validated clinical rules. This report is not a diagnosis and should not guide treatment")
     st.markdown("---")
     col_a, col_b = st.columns(2)
     if col_a.button("← Edit Patient Data / تعديل البيانات", use_container_width=True):
@@ -265,17 +252,14 @@ def results_page():
         st.session_state.patient_data = None
         st.session_state.analysis = None
         st.session_state.page = "New Analysis"
-        # Reset selected form fields for a fresh entry.
         for key in list(st.session_state.keys()):
-            if key.startswith("lab_"):
-                st.session_state[key] = None
+            if key.startswith("lab_"): st.session_state[key] = None
         st.session_state["patient_name_input"] = ""
         st.session_state["symptoms_input"] = []
         st.session_state["duration_input"] = ""
         st.session_state["history_input"] = ""
         st.session_state["notes_input"] = ""
         st.session_state["priority_input"] = "Routine"
-        st.session_state["demo_choice"] = "Manual entry"
         st.rerun()
 
 if st.session_state.page == "New Analysis":
