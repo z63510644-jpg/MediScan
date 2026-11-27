@@ -1,9 +1,9 @@
 import streamlit as st
-import streamlit.components.v1 as components
 from datetime import datetime
 
 st.set_page_config(page_title="MediNova | Medical Data Insights", page_icon="🩺", layout="wide", initial_sidebar_state="collapsed")
 
+# Preserve the original MediNova palette and UI styling.
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -29,133 +29,214 @@ hr{border-color:var(--border)!important}
 </style>
 """, unsafe_allow_html=True)
 
-if "page" not in st.session_state: st.session_state.page="Dashboard"
-if "patient_data" not in st.session_state: st.session_state.patient_data=None
-if "analysis" not in st.session_state: st.session_state.analysis=None
+if "page" not in st.session_state: st.session_state.page = "New Analysis"
+if "patient_data" not in st.session_state: st.session_state.patient_data = None
+if "analysis" not in st.session_state: st.session_state.analysis = None
 
-def top_header():
-    st.markdown("""<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#153D36;border-radius:18px;margin-bottom:20px;flex-wrap:wrap"><div style="color:white;font-size:23px;font-weight:800">🩺 MediNova</div><div style="color:#DCEFE7;font-size:13px">Medical Data Insights • Educational Demo</div></div>""",unsafe_allow_html=True)
-    pages=["Dashboard","New Analysis","Results & Reports"]
-    current=st.session_state.page
-    selected=st.radio("Navigation",pages,index=pages.index(current),horizontal=True,label_visibility="collapsed",key="nav_radio")
-    if selected != current:
-        st.session_state.page=selected
-        st.rerun()
-top_header()
+SPECIALTY_LABS = {
+    "Blood Disorders": [
+        ("Hemoglobin", "g/dL", 0.0, 30.0), ("MCV", "fL", 0.0, 200.0),
+        ("Ferritin", "ng/mL", 0.0, 10000.0), ("WBC", "cells/µL", 0.0, 500000.0),
+        ("Platelets", "cells/µL", 0.0, 2000000.0),
+    ],
+    "Diabetes": [
+        ("Fasting Glucose", "mg/dL", 0.0, 2000.0), ("HbA1c", "%", 0.0, 30.0),
+        ("Random Glucose", "mg/dL", 0.0, 2000.0),
+    ],
+    "Kidney Disorders": [
+        ("Creatinine", "mg/dL", 0.0, 100.0), ("BUN", "mg/dL", 0.0, 1000.0),
+        ("eGFR", "mL/min/1.73m²", 0.0, 300.0),
+    ],
+    "Thyroid Disorders": [
+        ("TSH", "mIU/L", 0.0, 1000.0), ("Free T4", "ng/dL", 0.0, 100.0),
+        ("Free T3", "pg/mL", 0.0, 100.0),
+    ],
+}
 
-def dashboard_page():
-    st.title("Welcome to MediNova")
-    st.markdown("### Medical data insights in a simple, organized experience")
-    st.markdown("Enter patient details and available laboratory values to generate an educational overview.")
-    a,b,c=st.columns(3)
-    a.metric("Demo Platform","Active"); b.metric("Specialties","6"); c.metric("Analysis Mode","Educational")
-    st.markdown("---")
-    st.subheader("Start a new analysis")
-    st.markdown("""<div style="background:white;border:1px solid #E2E9E4;border-radius:18px;padding:20px"><h3 style="margin-top:0">Patient data and laboratory overview</h3><p style="color:#718079">Enter the available information. Missing optional laboratory values can be left blank.</p></div>""",unsafe_allow_html=True)
-    if st.button("＋ Start New Analysis",use_container_width=True):
-        st.session_state.page="New Analysis"; st.rerun()
-    st.markdown("---")
-    st.caption("MediNova is an educational presentation demo. It does not provide a medical diagnosis.")
+DEMO_CASES = {
+    "Blood Disorders": {
+        "Iron-deficiency pattern (demo)": {"Hemoglobin": 10.0, "MCV": 72.0, "Ferritin": 6.0, "WBC": 7500.0, "Platelets": 300000.0, "symptoms": ["Fatigue", "Dizziness"]},
+        "Values in sample ranges (demo)": {"Hemoglobin": 14.0, "MCV": 90.0, "Ferritin": 65.0, "WBC": 6500.0, "Platelets": 260000.0, "symptoms": []},
+        "Low hemoglobin sample (demo)": {"Hemoglobin": 10.8, "MCV": 88.0, "Ferritin": 40.0, "WBC": 7000.0, "Platelets": 280000.0, "symptoms": ["Fatigue"]},
+    },
+    "Diabetes": {
+        "Elevated glucose sample (demo)": {"Fasting Glucose": 145.0, "HbA1c": 7.2, "Random Glucose": 180.0, "symptoms": ["Increased thirst", "Frequent urination"]},
+        "Sample values in ranges (demo)": {"Fasting Glucose": 92.0, "HbA1c": 5.4, "Random Glucose": 110.0, "symptoms": []},
+        "Borderline sample (demo)": {"Fasting Glucose": 112.0, "HbA1c": 6.0, "Random Glucose": 125.0, "symptoms": []},
+    },
+    "Kidney Disorders": {
+        "Elevated creatinine sample (demo)": {"Creatinine": 1.8, "BUN": 28.0, "eGFR": 55.0, "symptoms": ["Swelling", "Fatigue"]},
+        "Sample values in ranges (demo)": {"Creatinine": 0.9, "BUN": 14.0, "eGFR": 105.0, "symptoms": []},
+        "Reduced eGFR sample (demo)": {"Creatinine": 1.3, "BUN": 20.0, "eGFR": 68.0, "symptoms": []},
+    },
+    "Thyroid Disorders": {
+        "High TSH sample (demo)": {"TSH": 8.0, "Free T4": 0.8, "Free T3": 2.5, "symptoms": ["Fatigue", "Weight changes"]},
+        "Sample values in ranges (demo)": {"TSH": 2.0, "Free T4": 1.2, "Free T3": 3.2, "symptoms": []},
+        "Low TSH sample (demo)": {"TSH": 0.1, "Free T4": 1.8, "Free T3": 4.5, "symptoms": ["Palpitations", "Weight changes"]},
+    },
+}
 
-def analyze_data(d):
-    findings=[]; evidence=[]
-    hb,mcv,ferritin=d["hb"],d["mcv"],d["ferritin"]
-    if hb is not None and hb<12:
-        findings.append("Hemoglobin is below the demo threshold of 12 g/dL."); evidence.append(("Hemoglobin",hb,"g/dL","Below demo threshold"))
-    if mcv is not None and mcv<80:
-        findings.append("MCV is below the demo threshold of 80 fL."); evidence.append(("MCV",mcv,"fL","Below demo threshold"))
-    if ferritin is not None and ferritin<15:
-        findings.append("Ferritin is below the simplified demo reference of 15 ng/mL."); evidence.append(("Ferritin",ferritin,"ng/mL","Below demo reference"))
-    if hb is not None and hb<12 and mcv is not None and mcv<80 and ferritin is not None and ferritin<15:
-        pattern="Pattern consistent with iron deficiency for review"
-        summary="The entered values show low hemoglobin, low MCV, and low ferritin in this educational example."
-    elif hb is not None and hb<12 and mcv is not None and mcv<80:
-        pattern="Low Hb and MCV pattern for review"
-        summary="Some entered values are below the demo thresholds. Additional information may be needed for interpretation."
-    elif findings:
-        pattern="Values requiring review"; summary="Some entered values fall outside the simplified demo thresholds."
+SYMPTOMS = ["Fatigue", "Dizziness", "Headache", "Shortness of breath", "Weakness", "Increased thirst", "Frequent urination", "Nausea", "Abdominal pain", "Swelling", "Weight changes", "Hair loss", "Palpitations"]
+
+# Demo pattern checks are deliberately limited and educational; they are not diagnostic criteria.
+DEMO_THRESHOLDS = {
+    "Blood Disorders": {"Hemoglobin": (12.0, "below"), "MCV": (80.0, "below"), "Ferritin": (15.0, "below")},
+    "Diabetes": {"Fasting Glucose": (100.0, "above"), "HbA1c": (5.7, "above")},
+    "Kidney Disorders": {"Creatinine": (1.2, "above"), "eGFR": (90.0, "below")},
+    "Thyroid Disorders": {"TSH": (4.0, "above")},
+}
+
+UNITS_REFERENCE = {
+    "Blood Disorders": {"Hemoglobin": ("g/dL", "12–16"), "MCV": ("fL", "80–100"), "Ferritin": ("ng/mL", "15–150"), "WBC": ("cells/µL", "4,000–11,000"), "Platelets": ("cells/µL", "150,000–450,000")},
+    "Diabetes": {"Fasting Glucose": ("mg/dL", "70–99"), "HbA1c": ("%", "below 5.7"), "Random Glucose": ("mg/dL", "varies by context")},
+    "Kidney Disorders": {"Creatinine": ("mg/dL", "varies by age/sex/lab"), "BUN": ("mg/dL", "7–20"), "eGFR": ("mL/min/1.73m²", "90 or above")},
+    "Thyroid Disorders": {"TSH": ("mIU/L", "0.4–4.0"), "Free T4": ("ng/dL", "0.8–1.8"), "Free T3": ("pg/mL", "varies by lab")},
+}
+
+def analyze_data(specialty, lab_values):
+    flagged = []
+    rules = DEMO_THRESHOLDS.get(specialty, {})
+    for test, value in lab_values.items():
+        if value is None or test not in rules: continue
+        threshold, direction = rules[test]
+        out = value < threshold if direction == "below" else value > threshold
+        if out:
+            flagged.append((test, value, threshold, direction))
+    if not flagged:
+        title = "No demo thresholds flagged"
+        summary = "The supplied values did not cross the simplified example thresholds. This does not rule out a condition."
     else:
-        pattern="No flagged values in the entered data"; summary="No entered values crossed the simplified demo thresholds. This does not exclude a medical condition."
-    return {"findings":findings,"evidence":evidence,"pattern":pattern,"summary":summary}
+        title = "Entered values need review"
+        summary = "One or more entered values crossed simplified demo thresholds. A clinician should interpret results using the lab's reference ranges and the patient's context."
+    return {"flagged": flagged, "pattern": title, "summary": summary}
+
+
+def header():
+    st.markdown("""<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#153D36;border-radius:18px;margin-bottom:20px;flex-wrap:wrap"><div style="color:white;font-size:23px;font-weight:800">🩺 MediNova</div><div style="color:#DCEFE7;font-size:13px">Medical Data Insights • Educational Demo</div></div>""", unsafe_allow_html=True)
+    # Two destinations only: form and report. Dashboard removed.
+    pages = ["New Analysis", "Results & Reports"]
+    current = st.session_state.page
+    selected = st.radio("Navigation", pages, index=pages.index(current), horizontal=True, label_visibility="collapsed", key="nav_radio")
+    if selected != current:
+        st.session_state.page = selected
+        st.rerun()
+
+header()
+
 
 def new_analysis_page():
     st.title("New Analysis")
-    st.markdown("Enter patient information and available laboratory values.")
+    st.markdown("Enter patient details, choose a specialty, and add available laboratory values. Or load a sample case to try the workflow.")
+    # Specialty and sample selector outside the form, to support loading presets.
+    specialty = st.selectbox("Medical specialty", list(SPECIALTY_LABS.keys()), key="specialty_selector")
+    sample_choice = st.selectbox("Try a sample case", ["Manual entry"] + list(DEMO_CASES[specialty].keys()), key="demo_choice")
+    if st.button("Load selected sample", use_container_width=True, disabled=(sample_choice == "Manual entry")):
+        preset = DEMO_CASES[specialty][sample_choice]
+        st.session_state["loaded_sample"] = {"specialty": specialty, **preset}
+        st.session_state["specialty_selector"] = specialty
+        st.session_state["demo_choice"] = sample_choice
+        st.session_state["patient_name_input"] = f"Demo — {specialty}"
+        st.session_state["patient_age_input"] = 25
+        st.session_state["patient_sex_input"] = "Male"
+        st.session_state["symptoms_input"] = preset.get("symptoms", [])
+        for lab, value in preset.items():
+            if lab != "symptoms": st.session_state[f"lab_{lab}"] = float(value)
+        st.success("Sample loaded into the form. You can edit any value before analysis.")
+        st.rerun()
+
+    loaded = st.session_state.get("loaded_sample", {})
     with st.form("patient_form"):
         st.subheader("Patient Information")
-        c1,c2,c3=st.columns(3)
-        patient_name=c1.text_input("Patient name / ID",placeholder="Enter patient name")
-        age=c2.number_input("Age",min_value=0,max_value=120,value=25,step=1)
-        sex=c3.selectbox("Sex",["Male","Female","Other / Not specified"])
-        st.markdown("---"); st.subheader("Specialty & Symptoms")
-        specialty=st.selectbox("Choose specialty",["Blood Disorders","Diabetes & Endocrine","Kidney Disorders","Liver Disorders","Thyroid Disorders","Vitamins & Nutrition"])
-        symptoms=st.multiselect("Symptoms",["Fatigue","Dizziness","Headache","Shortness of breath","Weakness","Increased thirst","Frequent urination","Nausea","Abdominal pain","Swelling","Weight changes","Hair loss","Other"],placeholder="Choose symptoms")
-        st.markdown("---"); st.subheader("Laboratory Values")
-        st.caption("Enter values only when available. Demo reference ranges are simplified examples.")
-        l1,l2,l3=st.columns(3)
-        hb=l1.number_input("Hemoglobin (g/dL)",min_value=0.0,max_value=30.0,value=None,step=0.1,format="%.2f")
-        mcv=l2.number_input("MCV (fL)",min_value=0.0,max_value=200.0,value=None,step=0.1,format="%.2f")
-        ferritin=l3.number_input("Ferritin (ng/mL)",min_value=0.0,max_value=10000.0,value=None,step=0.1,format="%.2f")
-        notes=st.text_area("Additional notes (optional)",placeholder="Add brief context...",height=100)
-        submitted=st.form_submit_button("Generate Analysis",use_container_width=True)
+        c1, c2, c3 = st.columns(3)
+        patient_name = c1.text_input("Patient name / ID", placeholder="Enter patient name", key="patient_name_input")
+        age = c2.number_input("Age", min_value=0, max_value=120, value=25, step=1, key="patient_age_input")
+        sex = c3.selectbox("Sex", ["Male", "Female", "Other / Not specified"], key="patient_sex_input")
+        st.markdown("---")
+        st.subheader("Symptoms")
+        symptoms = st.multiselect("Select symptoms", SYMPTOMS, key="symptoms_input")
+        st.markdown("---")
+        st.subheader("Laboratory Values")
+        st.caption("Only fill values you have. The reference ranges displayed in the report are illustrative examples.")
+        lab_values = {}
+        labs = SPECIALTY_LABS[specialty]
+        cols = st.columns(2)
+        for i, (test, unit, min_v, max_v) in enumerate(labs):
+            with cols[i % 2]:
+                lab_values[test] = st.number_input(f"{test} ({unit})", min_value=min_v, max_value=max_v, value=None, step=0.1, format="%.2f", key=f"lab_{test}")
+        notes = st.text_area("Additional notes (optional)", placeholder="Relevant context...", height=90, key="notes_input")
+        submitted = st.form_submit_button("Generate Analysis", use_container_width=True)
     if submitted:
-        if not patient_name.strip(): st.error("Please enter a patient name or ID.")
+        if not patient_name.strip():
+            st.error("Please enter a patient name or ID.")
+        elif not any(v is not None for v in lab_values.values()):
+            st.error("Please enter at least one laboratory value before generating the analysis.")
         else:
-            d={"name":patient_name.strip(),"age":age,"sex":sex,"specialty":specialty,"symptoms":symptoms,"hb":hb,"mcv":mcv,"ferritin":ferritin,"notes":notes,"created_at":datetime.now().strftime("%Y-%m-%d %H:%M")}
-            st.session_state.patient_data=d; st.session_state.analysis=analyze_data(d); st.session_state.page="Results & Reports"; st.rerun()
+            data = {"name": patient_name.strip(), "age": age, "sex": sex, "specialty": specialty, "symptoms": symptoms, "labs": lab_values, "notes": notes, "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")}
+            st.session_state.patient_data = data
+            st.session_state.analysis = analyze_data(specialty, lab_values)
+            st.session_state.page = "Results & Reports"
+            st.rerun()
+
 
 def results_page():
     st.title("Results & Reports")
-    d=st.session_state.patient_data; a=st.session_state.analysis
+    d = st.session_state.patient_data
+    a = st.session_state.analysis
     if not d or not a:
-        st.info("No analysis is available yet. Start a new analysis first.")
-        if st.button("Go to New Analysis"): st.session_state.page="New Analysis"; st.rerun()
+        st.info("No analysis is available yet. Start with New Analysis.")
+        if st.button("Go to New Analysis", use_container_width=True):
+            st.session_state.page = "New Analysis"
+            st.rerun()
         return
-    st.markdown("Review the demo overview and its supporting values.")
+    st.caption("Review this educational overview and the entered values.")
     st.subheader("Patient Overview")
-    x,y,z=st.columns(3); x.metric("Patient / ID",d["name"]); y.metric("Age",d["age"]); z.metric("Specialty",d["specialty"])
-    st.markdown(f"""<div style="background:#153D36;padding:25px;border-radius:20px;margin:16px 0;color:white"><div style="color:#DCEFE7;font-size:14px">MAIN EDUCATIONAL FINDING</div><div style="font-size:25px;font-weight:800;color:white;margin-top:8px">{a['pattern']}</div><div style="font-size:15px;color:#DCEFE7;margin-top:12px">{a['summary']}</div></div>""",unsafe_allow_html=True)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Patient / ID", d["name"]); c2.metric("Age", d["age"]); c3.metric("Specialty", d["specialty"])
+    st.markdown(f"""<div style="background:#153D36;padding:25px;border-radius:20px;margin:16px 0;color:white"><div style="color:#DCEFE7;font-size:14px">MAIN EDUCATIONAL FINDING</div><div style="font-size:25px;font-weight:800;color:white;margin-top:8px">{a['pattern']}</div><div style="font-size:15px;color:#DCEFE7;margin-top:12px">{a['summary']}</div></div>""", unsafe_allow_html=True)
     st.subheader("Evidence Indicators")
-    if a["evidence"]:
-        cols=st.columns(len(a["evidence"]))
-        for i,item in enumerate(a["evidence"]):
-            with cols[i]:
-                st.markdown(f"""<div style="background:white;border:1px solid #E2E9E4;border-radius:16px;padding:16px;min-height:150px"><div style="color:#718079;font-size:13px">{item[0]}</div><div style="color:#153D36;font-size:25px;font-weight:800;margin:8px 0">{item[1]} {item[2]}</div><div style="color:#C74756;font-size:13px;font-weight:600">{item[3]}</div></div>""",unsafe_allow_html=True)
-    else: st.success("No entered values were flagged by the demo rules.")
+    if a["flagged"]:
+        cols = st.columns(min(len(a["flagged"]), 3))
+        for i, (test, value, threshold, direction) in enumerate(a["flagged"]):
+            with cols[i % len(cols)]:
+                status = f"Demo threshold: {'<' if direction == 'below' else '>'} {threshold}"
+                st.markdown(f"""<div style="background:white;border:1px solid #E2E9E4;border-radius:16px;padding:16px;min-height:140px"><div style="color:#718079;font-size:13px">{test}</div><div style="color:#153D36;font-size:25px;font-weight:800;margin:8px 0">{value}</div><div style="color:#C74756;font-size:13px;font-weight:600">{status}</div></div>""", unsafe_allow_html=True)
+    else:
+        st.success("No supplied values were flagged by the simplified demo checks.")
     st.subheader("Entered Laboratory Values")
-    rows=[]
-    if d["hb"] is not None: rows.append(["Hemoglobin",d["hb"],"g/dL","12–16"])
-    if d["mcv"] is not None: rows.append(["MCV",d["mcv"],"fL","80–100"])
-    if d["ferritin"] is not None: rows.append(["Ferritin",d["ferritin"],"ng/mL","15–150"])
-    if rows: st.table({"Test":[r[0] for r in rows],"Value":[r[1] for r in rows],"Unit":[r[2] for r in rows],"Demo Reference":[r[3] for r in rows]})
-    st.subheader("Symptoms"); st.write(", ".join(d["symptoms"]) if d["symptoms"] else "No symptoms entered.")
-    if d["notes"]: st.subheader("Additional Notes"); st.write(d["notes"])
+    table_rows = []
+    ref_map = UNITS_REFERENCE.get(d["specialty"], {})
+    for test, value in d["labs"].items():
+        if value is None: continue
+        unit, ref = ref_map.get(test, ("", "Not configured"))
+        table_rows.append({"Test": test, "Value": value, "Unit": unit, "Illustrative Reference": ref})
+    if table_rows: st.dataframe(table_rows, hide_index=True, use_container_width=True)
+    st.subheader("Symptoms")
+    st.write(", ".join(d["symptoms"]) if d["symptoms"] else "No symptoms entered.")
+    if d["notes"]:
+        st.subheader("Additional Notes")
+        st.write(d["notes"])
     st.subheader("Educational Next Steps")
-    st.write("Review the original laboratory report, verify reference intervals with the laboratory, and discuss symptoms and results with a qualified healthcare professional.")
-    st.warning("MediNova is a presentation/learning demo. Thresholds shown are simplified examples, not validated clinical rules. This page is not a diagnosis and should not guide treatment.")
-    st.subheader("Save Report as Image")
-    def esc(v):
-        return str(v).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;")
-    symptom_txt=", ".join(d["symptoms"]) if d["symptoms"] else "None entered"
-    lab_html=""
-    if d["hb"] is not None: lab_html+=f"<tr><td>Hemoglobin</td><td>{d['hb']}</td><td>g/dL</td><td>12–16</td></tr>"
-    if d["mcv"] is not None: lab_html+=f"<tr><td>MCV</td><td>{d['mcv']}</td><td>fL</td><td>80–100</td></tr>"
-    if d["ferritin"] is not None: lab_html+=f"<tr><td>Ferritin</td><td>{d['ferritin']}</td><td>ng/mL</td><td>15–150</td></tr>"
-    evidence_html="".join(f'<div class="evidence-card"><div class="evidence-name">{esc(i[0])}</div><div class="evidence-value">{esc(i[1])} {esc(i[2])}</div><div class="evidence-status">{esc(i[3])}</div></div>' for i in a["evidence"])
-    report=f"""<div id="reportCapture" style="font-family:Arial,sans-serif;background:#F5F7F5;padding:22px;border-radius:18px"><div style="background:#153D36;padding:22px;border-radius:16px;color:white"><h1 style="color:white;margin:0">MediNova</h1><p style="color:#DCEFE7;margin:6px 0 0">Medical Data Insights • Educational Report</p></div>
-    <div style="background:white;border:1px solid #E2E9E4;padding:18px;border-radius:16px;margin-top:14px"><h2 style="color:#153D36;margin-top:0">Patient Overview</h2><p><b>Patient:</b> {esc(d['name'])}</p><p><b>Age:</b> {esc(d['age'])}</p><p><b>Sex:</b> {esc(d['sex'])}</p><p><b>Specialty:</b> {esc(d['specialty'])}</p><p><b>Date:</b> {esc(d['created_at'])}</p></div>
-    <div style="background:#153D36;padding:20px;border-radius:16px;margin-top:14px"><div style="color:#DCEFE7;font-size:13px">MAIN EDUCATIONAL FINDING</div><h2 style="color:white;margin:10px 0">{esc(a['pattern'])}</h2><p style="color:#DCEFE7">{esc(a['summary'])}</p></div>
-    <div style="background:white;padding:18px;border-radius:16px;margin-top:14px;border:1px solid #E2E9E4"><h2 style="color:#153D36;margin-top:0">Evidence Indicators</h2><div style="display:flex;flex-wrap:wrap;gap:10px">{evidence_html if evidence_html else '<p>No flagged values in the demo.</p>'}</div></div>
-    <div style="background:white;padding:18px;border-radius:16px;margin-top:14px;border:1px solid #E2E9E4"><h2 style="color:#153D36;margin-top:0">Laboratory Values</h2><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#DCEFE7"><th style="padding:10px;text-align:left">Test</th><th style="padding:10px;text-align:left">Value</th><th style="padding:10px;text-align:left">Unit</th><th style="padding:10px;text-align:left">Demo Reference</th></tr></thead><tbody>{lab_html}</tbody></table></div>
-    <div style="background:white;padding:18px;border-radius:16px;margin-top:14px;border:1px solid #E2E9E4"><h2 style="color:#153D36;margin-top:0">Symptoms</h2><p>{esc(symptom_txt)}</p><h3 style="color:#153D36">Additional Notes</h3><p>{esc(d['notes'] or 'None')}</p></div>
-    <div style="background:#FFF5D9;padding:18px;border-radius:16px;margin-top:14px"><h3 style="color:#796323;margin-top:0">Educational Disclaimer</h3><p style="color:#796323">MediNova is a presentation/learning demo. Thresholds are simplified examples, not validated clinical rules. This report is not a diagnosis and should not guide treatment.</p></div></div>"""
-    html=f"""<!doctype html><html><head><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><style>body{{font-family:Arial;background:#F5F7F5}}.evidence-card{{background:#F5F7F5;border:1px solid #E2E9E4;border-radius:14px;padding:12px;flex:1;min-width:140px}}.evidence-name{{color:#718079;font-size:13px}}.evidence-value{{color:#153D36;font-size:22px;font-weight:bold;margin:8px 0}}.evidence-status{{color:#C74756;font-size:12px}}table,th,td{{border:1px solid #E2E9E4}}button{{background:#153D36;color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:bold;cursor:pointer;margin-bottom:12px}}</style></head><body><button onclick="saveImage()">📷 Save Report as PNG</button>{report}<script>async function saveImage(){{const el=document.getElementById('reportCapture');const canvas=await html2canvas(el,{{scale:2,backgroundColor:'#F5F7F5',useCORS:true}});const link=document.createElement('a');link.download='MediNova_Report.png';link.href=canvas.toDataURL('image/png');link.click();}}</script></body></html>"""
-    components.html(html,height=1150,scrolling=True)
+    st.write("Review the original laboratory report, confirm the laboratory's own reference ranges, and discuss symptoms and results with a qualified healthcare professional.")
+    st.warning("MediNova is a presentation/learning demo. Thresholds and sample cases are simplified examples, not validated clinical rules. This report is not a diagnosis and should not guide treatment.")
     st.markdown("---")
-    q,r=st.columns(2)
-    if q.button("← Edit Patient Data",use_container_width=True): st.session_state.page="New Analysis"; st.rerun()
-    if r.button("＋ New Analysis",use_container_width=True): st.session_state.patient_data=None; st.session_state.analysis=None; st.session_state.page="New Analysis"; st.rerun()
+    col_a, col_b = st.columns(2)
+    if col_a.button("← Edit Patient Data", use_container_width=True):
+        st.session_state.page = "New Analysis"
+        st.rerun()
+    if col_b.button("＋ New Analysis", use_container_width=True):
+        st.session_state.patient_data = None
+        st.session_state.analysis = None
+        st.session_state.page = "New Analysis"
+        # Reset selected form fields for a fresh entry.
+        for key in list(st.session_state.keys()):
+            if key.startswith("lab_"):
+                st.session_state[key] = None
+        st.session_state["patient_name_input"] = ""
+        st.session_state["symptoms_input"] = []
+        st.session_state["demo_choice"] = "Manual entry"
+        st.rerun()
 
-if st.session_state.page=="Dashboard": dashboard_page()
-elif st.session_state.page=="New Analysis": new_analysis_page()
-elif st.session_state.page=="Results & Reports": results_page()
+if st.session_state.page == "New Analysis":
+    new_analysis_page()
+else:
+    results_page()
